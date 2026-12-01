@@ -1,0 +1,46 @@
+
+name: Screen Studio Windows Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add x86_64-pc-windows-msvc
+
+      - name: Resolve dependencies
+        run: cargo generate-lockfile
+
+      - name: Check code
+        run: cargo check --workspace --all-targets --locked
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      - name: Build Windows EXE
+        run: cargo build --release -p screen-studio --target x86_64-pc-windows-msvc --locked
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screen-Studio-v0.7.1-Windows-x64
+          path: |
+            target/x86_64-pc-windows-msvc/release/screen-studio.exe
+            Cargo.lock
+          if-no-files-found: error
